@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stadium Strikers — Top-Down 2D Soccer</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <div id="viewport">
+      <canvas id="pitch-canvas" width="1280" height="800" aria-label="Stadium Strikers soccer pitch"></canvas>
+
+      <!-- TV-Broadcast Top Scoreboard -->
+      <header id="scoreboard" class="hud-hidden" aria-live="polite">
+        <div class="sb-brand">
+          <span class="live-dot"></span>
+          <span class="sb-league">STADIUM LIVE</span>
+        </div>
+
+        <div class="sb-core">
+          <div class="sb-team sb-blue">
+            <span class="sb-badge blue-badge">SFC</span>
+            <span class="sb-name">BLU</span>
+            <span id="score-blue" class="sb-score">0</span>
+          </div>
+
+          <div class="sb-clock-box">
+            <span id="match-period" class="sb-period">MATCH</span>
+            <span id="match-clock" class="sb-clock">02:00</span>
+          </div>
+
+          <div class="sb-team sb-red">
+            <span id="score-red" class="sb-score">0</span>
+            <span class="sb-name">RED</span>
+            <span class="sb-badge red-badge">CXI</span>
+          </div>
+        </div>
+
+        <div class="sb-actions">
+          <button id="btn-sound-hud" class="hud-chip" type="button" title="Toggle Sound (M)">SFX ON</button>
+          <button id="btn-menu-hud" class="hud-chip" type="button" title="Return to Menu">MENU</button>
+        </div>
+      </header>
+
+      <!-- Live Broadcast Event Pill (Kickoff / Shot Speed / Save / Possession) -->
+      <div id="event-toast" class="hud-hidden" aria-live="polite"></div>
+
+      <!-- Kickoff Countdown Center Overlay -->
+      <div id="kickoff-overlay" class="overlay-hidden">
+        <div class="kickoff-card">
+          <div id="kickoff-subtitle" class="kickoff-sub">GET READY</div>
+          <div id="kickoff-number" class="kickoff-num">3</div>
+        </div>
+      </div>
+
+      <!-- Goal Celebration Broadcast Banner -->
+      <div id="goal-overlay" class="overlay-hidden">
+        <div id="goal-banner" class="goal-banner team-blue">
+          <div class="goal-flash-bar"></div>
+          <div class="goal-main">
+            <div class="goal-kicker" id="goal-team-label">STADIUM FC SCORES!</div>
+            <div class="goal-headline">GOAL!</div>
+            <div class="goal-meta">
+              <span id="goal-scorer" class="goal-scorer">#9 A. VANCE</span>
+              <span class="goal-sep">•</span>
+              <span id="goal-time" class="goal-time">01:14</span>
+              <span class="goal-sep">•</span>
+              <span id="goal-speed" class="goal-speed">88 KM/H</span>
+            </div>
+          </div>
+          <div class="goal-scoreline">
+            <span class="gs-blue" id="goal-score-blue">1</span>
+            <span class="gs-dash">-</span>
+            <span class="gs-red" id="goal-score-red">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Subtle Control Legend during Play -->
+      <footer id="controls-bar" class="hud-hidden">
+        <div class="ctrl-item"><kbd>WASD</kbd> / <kbd>ARROWS</kbd> Move</div>
+        <div class="ctrl-item"><kbd>SPACE</kbd> Pass / Hold Shoot / Tackle</div>
+        <div class="ctrl-item"><kbd>SHIFT</kbd> Sprint</div>
+        <div class="ctrl-item"><kbd>Q</kbd> Switch Player</div>
+        <div class="ctrl-item" id="active-player-chip">ACTIVE: <strong id="active-player-name">#9 A. VANCE</strong></div>
+      </footer>
+
+      <!-- Main Menu Overlay -->
+      <section id="menu-overlay" class="modal-backdrop">
+        <div class="menu-card">
+          <div class="menu-top-tag">
+            <span class="live-dot"></span>
+            <span>FLOODLIGHT CUP • 5v5 ARCADE SOCCER • 2-MINUTE MATCH</span>
+          </div>
+
+          <div class="menu-title-wrap">
+            <h1 class="menu-title">STADIUM <span>STRIKERS</span></h1>
+            <p class="menu-tagline">Fast top-down pitch action under the stadium lights</p>
+          </div>
+
+          <div class="matchup-strip">
+            <div class="matchup-side blue-side">
+              <div class="crest crest-blue">SFC</div>
+              <div class="matchup-info">
+                <div class="team-title">STADIUM FC</div>
+                <div class="team-role">YOU • BLUE</div>
+              </div>
+            </div>
+            <div class="matchup-vs">VS</div>
+            <div class="matchup-side red-side">
+              <div class="matchup-info right">
+                <div class="team-title">CRIMSON XI</div>
+                <div class="team-role">AI • RED</div>
+              </div>
+              <div class="crest crest-red">CXI</div>
+            </div>
+          </div>
+
+          <div class="menu-options-row">
+            <div class="option-group">
+              <span class="option-label">AI DIFFICULTY</span>
+              <div class="segmented" role="group" aria-label="AI Difficulty">
+                <button class="seg-btn" data-diff="rookie" type="button">ROOKIE</button>
+                <button class="seg-btn active" data-diff="pro" type="button">PRO</button>
+                <button class="seg-btn" data-diff="legend" type="button">LEGEND</button>
+              </div>
+            </div>
+
+            <div class="option-group">
+              <span class="option-label">AUDIO</span>
+              <button id="btn-sound-menu" class="toggle-btn active" type="button">SYNTH SFX: ON</button>
+            </div>
+          </div>
+
+          <div class="menu-cta-row">
+            <button id="btn-play" class="btn-primary" type="button">
+              <span class="play-tri"></span>
+              KICK OFF MATCH
+            </button>
+          </div>
+
+          <div class="menu-controls-grid">
+            <div class="key-card">
+              <div class="key-cap">WASD / ARROWS</div>
+              <div class="key-desc">Dribble &amp; Move</div>
+            </div>
+            <div class="key-card">
+              <div class="key-cap">SPACE (TAP / HOLD)</div>
+              <div class="key-desc">Pass, Power Shot &amp; Tackle</div>
+            </div>
+            <div class="key-card">
+              <div class="key-cap">SHIFT</div>
+              <div class="key-desc">Sprint Boost</div>
+            </div>
+            <div class="key-card">
+              <div class="key-cap">Q / SPACE</div>
+              <div class="key-desc">Switch Defender</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full-Time Result Overlay -->
+      <section id="fulltime-overlay" class="modal-backdrop overlay-hidden">
+        <div class="result-card">
+          <div class="result-header">
+            <span class="ft-pill">FULL TIME • 00:00</span>
+            <h2 id="result-headline" class="result-headline blue-win">STADIUM FC VICTORY!</h2>
+            <p id="result-subline" class="result-subline">Full-time whistle blows under the floodlights</p>
+          </div>
+
+          <div class="result-scoreboard">
+            <div class="res-team">
+              <div class="crest crest-blue">SFC</div>
+              <div class="res-team-name">STADIUM FC</div>
+            </div>
+            <div class="res-score-box">
+              <span id="ft-score-blue" class="res-num blue-text">0</span>
+              <span class="res-colon">:</span>
+              <span id="ft-score-red" class="res-num red-text">0</span>
+            </div>
+            <div class="res-team">
+              <div class="crest crest-red">CXI</div>
+              <div class="res-team-name">CRIMSON XI</div>
+            </div>
+          </div>
+
+          <div class="stats-panel" id="ft-stats-panel">
+            <!-- Populated dynamically by main.js -->
+          </div>
+
+          <div class="mvp-strip" id="ft-mvp">
+            <span class="mvp-badge">PLAYER OF THE MATCH</span>
+            <span id="ft-mvp-name">#9 A. VANCE — 2 GOALS</span>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-rematch" class="btn-primary" type="button">PLAY AGAIN</button>
+            <button id="btn-back-menu" class="btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="./main.js"></script>
+</body>
+</html>
